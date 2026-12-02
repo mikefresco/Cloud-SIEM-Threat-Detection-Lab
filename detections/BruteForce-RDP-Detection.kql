@@ -1,0 +1,10 @@
+// Detects potential RDP brute-force activity (10+ failed logons within 5 minutes)
+let timeframe = 5m;
+let threshold = 10;
+SecurityEvent
+| where TimeGenerated > ago(1h)
+| where EventID == 4625 // Failed Logon
+| where LogonType in (10, 3) // RemoteInteractive / Network
+| summarize FailedCount = count(), TargetAccounts = make_set(Account) by IpAddress, Computer, bin(TimeGenerated, timeframe)
+| where FailedCount >= threshold
+| project TimeGenerated, Computer, IpAddress, FailedCount, TargetAccounts
